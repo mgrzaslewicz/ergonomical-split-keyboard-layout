@@ -108,7 +108,8 @@
   o (tap-hold-release $tap $hold o lctl)
 
   spc (tap-hold-release $tap $hold spc (layer-while-held nav))
-  sym (one-shot 2000 (layer-while-held sym))
+  ;; QMK OSL: tap = sym for the next key only, hold = sym while held
+  sym (tap-hold $tap $hold (one-shot 2000 (layer-while-held sym)) (layer-while-held sym))
   fn  (one-shot 2000 (layer-while-held fn))
 
   ;; macOS screenshot toolbar (Windows PrtSc)
