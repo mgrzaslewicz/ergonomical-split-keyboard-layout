@@ -1,0 +1,132 @@
+;; Kanata config emulating silakka54.vil on a MacBook (ANSI) built-in keyboard.
+;;
+;; Silakka 6x4 halves are mapped 1:1 onto the left/right blocks of the laptop:
+;;
+;;   grv 1 2 3 4 5        6 7 8 9 0 -
+;;   tab q w e r t        y u i o p [
+;;   caps a s d f g       h j k l ; '
+;;   lsft z x c v b       n m , . / rsft
+;;        lalt lmet spc   rmet ralt          (thumbs: Esc, Sym, Space/Nav | Sym, RAlt)
+;;
+;; Windows-style modifiers on macOS:
+;;   - every "Ctrl" (home row S/E, physical lctl) sends Cmd, so Ctrl+C/V/X/Z/A/S/F/T/W... work
+;;   - every "Win"  (home row A/O) sends Ctrl, so terminal Ctrl+C, Ctrl+R... stay reachable
+;;   - "Alt" stays Option (Polish Pro: RAlt/Option+letter = Polish characters, like AltGr)
+;;   - defoverridesv2 below rewrites mac shortcuts into Windows semantics
+;;     (Ctrl+arrows = word jump, Home/End = line start/end, Ctrl+Tab = next tab, Alt+F4 = quit...)
+
+(defcfg
+  process-unmapped-keys yes
+  ;; only remap the laptop keyboard; the real Silakka54 already runs this layout in firmware
+  macos-dev-names-include ("Apple Internal Keyboard / Trackpad")
+  ;; fast typing never triggers home row mods
+  tap-hold-require-prior-idle 150
+  ;; required by defchordsv2
+  concurrent-tap-hold yes
+)
+
+(defsrc
+  grv  1    2    3    4    5         6    7    8    9    0    -
+  tab  q    w    e    r    t         y    u    i    o    p    [
+  caps a    s    d    f    g         h    j    k    l    ;    '
+  lsft z    x    c    v    b         n    m    ,    .    /    rsft
+  lctl      lalt lmet spc            rmet ralt
+)
+
+(defvar
+  tap 200
+  hold 200
+)
+
+(defalias
+  ;; Vial TD(0): tap = sticky shift, hold + key = shift, hold alone = caps word
+  cap (tap-hold-press-timeout $tap $hold (one-shot 1000 lsft) lsft (caps-word-toggle 2000))
+  ;; Vial TD(1): tap = `, hold = Ctrl+` (VS Code terminal)
+  grv (tap-hold 160 160 grv C-grv)
+  ;; Vial TD(2): tap = Enter, hold = Shift+Enter
+  ent (tap-hold $tap $hold ret S-ret)
+
+  ;; home row mods, Silakka GACS order translated to Windows-like mac mods
+  ;; Win -> Ctrl, Alt -> Option, Ctrl -> Cmd, Shift -> Shift
+  a (tap-hold-release $tap $hold a lctl)
+  r (tap-hold-release $tap $hold r lalt)
+  s (tap-hold-release $tap $hold s lmet)
+  t (tap-hold-release $tap $hold t lsft)
+  n (tap-hold-release $tap $hold n lsft)
+  e (tap-hold-release $tap $hold e lmet)
+  i (tap-hold-release $tap $hold i lalt)
+  o (tap-hold-release $tap $hold o lctl)
+
+  spc (tap-hold-release $tap $hold spc (layer-while-held nav))
+  sym (one-shot 2000 (layer-while-held sym))
+  fn  (one-shot 2000 (layer-while-held fn))
+
+  ;; macOS screenshot toolbar (Windows PrtSc)
+  prt S-M-5
+  qwe (layer-switch qwerty)
+  bas (layer-switch base)
+)
+
+;; Vial combos H+, and C+D -> OSL(3)
+(defchordsv2
+  (m ,) @fn 50 all-released (qwerty)
+  (c v) @fn 50 all-released (qwerty)
+)
+
+(deflayer base
+  @grv XX   esc  bspc XX   XX        XX   XX   @ent XX   XX   XX
+  tab  q    w    f    p    b         j    l    u    y    ;    XX
+  @cap @a   @r   @s   @t   g         m    @n   @e   @i   @o   '
+  XX   z    x    c    d    v         k    h    ,    .    /    XX
+  lmet      esc  @sym @spc           @sym ralt
+)
+
+(deflayer nav
+  _    _    _    _    _    _         _    _    _    _    _    _
+  _    _    7    8    9    _         pgup pgdn up   home end  _
+  _    _    4    5    6    _         _    left down rght del  @prt
+  _    0    1    2    3    _         _    pp   voldwn volu _  _
+  _         esc  _    _              _    esc
+)
+
+(deflayer sym
+  _    _    _    _    _    _         _    _    _    _    _    _
+  _    S-=  [    ]    S--  @grv      _    _    S-,  S-.  =    _
+  _    S-6  S-[  S-]  -    S-grv     _    _    S-9  S-0  S-;  _
+  _    S-1  S-2  S-3  S-4  S-5       _    S-7  S-8  _    \    _
+  _         esc  _    _              _    esc
+)
+
+(deflayer fn
+  _    _    _    _    _    _         _    _    _    _    _    _
+  _    f12  f7   f8   f9   _         _    _    _    _    _    @qwe
+  _    f11  f4   f5   f6   _         _    lsft lmet lalt lctl _
+  _    f10  f1   f2   f3   _         _    _    _    _    _    _
+  _         _    _    _              _    _
+)
+
+;; gaming: plain QWERTY on the left half, Silakka right half, `[` returns to base
+(deflayer qwerty
+  grv  1    2    3    4    5         XX   XX   @ent XX   XX   XX
+  tab  q    w    e    r    t         j    l    u    y    ;    @bas
+  lctl a    s    d    f    g         m    @n   @e   @i   @o   '
+  lsft z    x    c    v    b         k    h    ,    .    /    XX
+  lmet      esc  lalt spc            @sym ralt
+)
+
+;; Windows semantics for mac shortcuts. Extra held mods (e.g. Shift for selection)
+;; pass through untouched. The last matching entry wins, so specific ones go last.
+(defoverridesv2
+  (lmet left) (lalt left) () ()       ;; Ctrl+Left/Right = word jump
+  (lmet rght) (lalt rght) () ()
+  (lmet bspc) (lalt bspc) () ()       ;; Ctrl+Backspace/Delete = delete word
+  (lmet del)  (lalt del)  () ()
+  (home)      (lmet left) () ()       ;; Home/End = line start/end
+  (end)       (lmet rght) () ()
+  (lmet home) (lmet up)   () ()       ;; Ctrl+Home/End = document start/end
+  (lmet end)  (lmet down) () ()
+  (lmet tab)  (lctl tab)  () ()       ;; Ctrl+Tab = next tab, not app switcher
+  (lmet y)    (lmet lsft z) () ()     ;; Ctrl+Y = redo
+  (lalt tab)  (lmet tab)  () ()       ;; Alt+Tab = app switcher
+  (lalt f4)   (lmet q)    () ()       ;; Alt+F4 = quit
+)
