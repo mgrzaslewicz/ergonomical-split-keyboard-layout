@@ -46,6 +46,56 @@
   ;; Vial TD(2): tap = Enter, hold = Shift+Enter
   ent (tap-hold $tap $hold ret S-ret)
 
+  ;; autoshift, base layer non-mod keys: tap = letter, hold = shifted letter (QMK-style)
+  as-q (tap-hold $tap $hold q S-q)
+  as-w (tap-hold $tap $hold w S-w)
+  as-f (tap-hold $tap $hold f S-f)
+  as-p (tap-hold $tap $hold p S-p)
+  as-b (tap-hold $tap $hold b S-b)
+  as-j (tap-hold $tap $hold j S-j)
+  as-l (tap-hold $tap $hold l S-l)
+  as-u (tap-hold $tap $hold u S-u)
+  as-y (tap-hold $tap $hold y S-y)
+  as-semi (tap-hold $tap $hold ; S-;)
+  as-g (tap-hold $tap $hold g S-g)
+  as-m (tap-hold $tap $hold m S-m)
+  as-apos (tap-hold $tap $hold ' S-')
+  as-z (tap-hold $tap $hold z S-z)
+  as-x (tap-hold $tap $hold x S-x)
+  as-c (tap-hold $tap $hold c S-c)
+  as-d (tap-hold $tap $hold d S-d)
+  as-v (tap-hold $tap $hold v S-v)
+  as-k (tap-hold $tap $hold k S-k)
+  as-h (tap-hold $tap $hold h S-h)
+  as-comma (tap-hold $tap $hold , S-,)
+  as-dot (tap-hold $tap $hold . S-.)
+  as-slash (tap-hold $tap $hold / S-/)
+
+  ;; autoshift, symbol layer: tap = the symbol the key always produced, hold = its shift partner
+  sy-plus (tap-hold $tap $hold S-= =)
+  sy-eq (tap-hold $tap $hold = S-=)
+  sy-lbr (tap-hold $tap $hold [ S-[)
+  sy-lbrc (tap-hold $tap $hold S-[ [)
+  sy-rbr (tap-hold $tap $hold ] S-])
+  sy-rbrc (tap-hold $tap $hold S-] ])
+  sy-under (tap-hold $tap $hold S-- -)
+  sy-min (tap-hold $tap $hold - S--)
+  sy-tilde (tap-hold $tap $hold S-grv grv)
+  sy-lt (tap-hold $tap $hold S-, ,)
+  sy-gt (tap-hold $tap $hold S-. .)
+  sy-caret (tap-hold $tap $hold S-6 6)
+  sy-1 (tap-hold $tap $hold S-1 1)
+  sy-2 (tap-hold $tap $hold S-2 2)
+  sy-3 (tap-hold $tap $hold S-3 3)
+  sy-4 (tap-hold $tap $hold S-4 4)
+  sy-5 (tap-hold $tap $hold S-5 5)
+  sy-7 (tap-hold $tap $hold S-7 7)
+  sy-8 (tap-hold $tap $hold S-8 8)
+  sy-9 (tap-hold $tap $hold S-9 9)
+  sy-0 (tap-hold $tap $hold S-0 0)
+  sy-semi (tap-hold $tap $hold S-; ;)
+  sy-bsl (tap-hold $tap $hold \ S-\)
+
   ;; home row mods, Silakka GACS order translated to Windows-like mac mods
   ;; Win -> Ctrl, Alt -> Option, Ctrl -> Cmd, Shift -> Shift
   a (tap-hold-release $tap $hold a lctl)
@@ -75,9 +125,9 @@
 
 (deflayer base
   @grv XX   esc  bspc XX   XX        XX   XX   @ent XX   XX   XX
-  tab  q    w    f    p    b         j    l    u    y    ;    XX
-  @cap @a   @r   @s   @t   g         m    @n   @e   @i   @o   '
-  XX   z    x    c    d    v         k    h    ,    .    /    XX
+  tab  @as-q @as-w @as-f @as-p @as-b  @as-j @as-l @as-u @as-y @as-semi XX
+  @cap @a   @r   @s   @t   @as-g     @as-m @n   @e   @i   @o   @as-apos
+  XX   @as-z @as-x @as-c @as-d @as-v  @as-k @as-h @as-comma @as-dot @as-slash XX
   lmet      esc  @sym @spc           @sym ralt
 )
 
@@ -91,9 +141,9 @@
 
 (deflayer sym
   _    _    _    _    _    _         _    _    _    _    _    _
-  _    S-=  [    ]    S--  @grv      _    _    S-,  S-.  =    _
-  _    S-6  S-[  S-]  -    S-grv     _    _    S-9  S-0  S-;  _
-  _    S-1  S-2  S-3  S-4  S-5       _    S-7  S-8  _    \    _
+  _    @sy-plus @sy-lbr @sy-rbr @sy-under @grv    _    _    @sy-lt @sy-gt @sy-eq _
+  _    @sy-caret @sy-lbrc @sy-rbrc @sy-min @sy-tilde  _  _    @sy-9 @sy-0 @sy-semi _
+  _    @sy-1  @sy-2  @sy-3  @sy-4  @sy-5     _    @sy-7  @sy-8  _    @sy-bsl _
   _         esc  _    _              _    esc
 )
 
