@@ -174,36 +174,81 @@ def render_key(kc, tap_dances, combo_style=''):
     )
 
 
-def render_row(row, group_idx, layer_idx, reversed_cols, tap_dances, key_colors):
+def render_row(row, group_idx, cols, layer_idx, tap_dances, key_colors, skip_missing):
+    """Render matrix row `group_idx`, visiting data columns in display order `cols`."""
     cells = []
-    for c_idx, kc in enumerate(row):
-        # c_idx is the actual data column; reversal is visual only
+    for c_idx in cols:
+        kc = row[c_idx] if c_idx < len(row) else -1
+        if kc == -1 and skip_missing:
+            continue
         color_pair = key_colors.get((layer_idx, group_idx, c_idx))
         style = ''
         if color_pair and kc not in (-1, 'KC_TRNS', 'KC_NO'):
             style = f'border-color:{color_pair[0]};background:{color_pair[1]};'
         cells.append(render_key(kc, tap_dances, style))
-    if reversed_cols:
-        cells.reverse()
     return '<div class="row">' + ''.join(cells) + '</div>'
 
 
-def render_layer(layer_data, layer_idx, tap_dances, key_colors):
-    # Groups 0-4 = left half, 5-9 = right half.
-    # Right half is stored outermost-first, so reverse cols for display.
-    def half(main_rows, thumb, start_group, reversed_cols):
+# ── Keyboard geometries ────────────────────────────────────────────────────────
+# Each half: list of display rows (top→bottom) as (group, cols left→right, skip_missing).
+# skip_missing drops matrix holes (-1) instead of rendering a placeholder.
+
+def _silakka_half(start, reverse):
+    cols = list(range(6))[::-1] if reverse else list(range(6))
+    return [(start + r, cols, False) for r in range(5)]
+
+
+def _cyboard_half(start, inner_first_right):
+    # Matrix rows are stored bottom→top; column 0 is the innermost key.
+    main = list(range(6)) if inner_first_right else list(range(5, -1, -1))
+    thumb = list(range(8)) if inner_first_right else list(range(7, -1, -1))
+    return [
+        (start + 5, main, False),   # number row
+        (start + 4, main, False),   # top row
+        (start + 3, main, False),   # home row
+        (start + 2, main, False),   # bottom row
+        (start + 1, main, False),   # lower row
+        (start + 0, thumb, True),   # thumb cluster
+    ]
+
+
+KEYBOARDS = {
+    # (matrix groups, cols per group): (name, left half, right half)
+    (10, 6): ('Silakka54', _silakka_half(0, False), _silakka_half(5, True)),
+    (14, 8): ('Cyboard Imprint', _cyboard_half(0, False), _cyboard_half(7, True)),
+}
+
+
+def detect_keyboard(layout):
+    shape = (len(layout[0]), max(len(r) for r in layout[0]))
+    if shape in KEYBOARDS:
+        return KEYBOARDS[shape]
+    # Unknown board: show raw matrix, first half of groups on the left.
+    groups, width = shape
+    mid = groups // 2
+    cols = list(range(width))
+    return (
+        'Keyboard',
+        [(g, cols, False) for g in range(mid)],
+        [(g, cols, False) for g in range(mid, groups)],
+    )
+
+
+def render_layer(layer_data, layer_idx, tap_dances, key_colors, geometry):
+    _, left, right = geometry
+
+    def half(rows):
         html = '<div class="half">'
-        for r, row in enumerate(main_rows):
-            html += render_row(row, start_group + r, layer_idx, reversed_cols, tap_dances, key_colors)
-        html += render_row(thumb, start_group + 4, layer_idx, reversed_cols, tap_dances, key_colors)
-        html += '</div>'
-        return html
+        for group, cols, skip in rows:
+            html += render_row(layer_data[group], group, cols, layer_idx,
+                               tap_dances, key_colors, skip)
+        return html + '</div>'
 
     return (
         '<div class="keyboard">'
-        + half(layer_data[0:4], layer_data[4], 0, False)
+        + half(left)
         + '<div class="gap"></div>'
-        + half(layer_data[5:9], layer_data[9], 5, True)
+        + half(right)
         + '</div>'
     )
 
@@ -219,6 +264,7 @@ def generate(data):
     tap_dances = data.get('tap_dance', [])
     combos = data.get('combo', [])
 
+    geometry = detect_keyboard(layout)
     pos_map = build_pos_map(layout, tap_dances)
 
     # Assign combo colors and build key highlight map (base layer only)
@@ -255,7 +301,7 @@ def generate(data):
         layers_html += (
             f'<section class="layer" id="l{li}">'
             f'<h2>Layer {li} — {name}</h2>'
-            + render_layer(layer, li, tap_dances, key_colors if li == 0 else {})
+            + render_layer(layer, li, tap_dances, key_colors if li == 0 else {}, geometry)
             + '</section>'
         )
 
@@ -304,7 +350,7 @@ def generate(data):
         )
 
     return HTML_TEMPLATE.format(
-        nav=nav, layers=layers_html, combos=combo_html, tap_dances=td_html,
+        title=esc(geometry[0]), nav=nav, layers=layers_html, combos=combo_html, tap_dances=td_html,
     )
 
 
@@ -314,7 +360,7 @@ HTML_TEMPLATE = """\
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width">
-<title>Silakka54 Layout</title>
+<title>{title} Layout</title>
 <style>
 *{{box-sizing:border-box;margin:0;padding:0}}
 body{{background:#0f1117;color:#c9d1d9;font-family:'JetBrains Mono',monospace;font-size:13px;padding:24px 32px;line-height:1.4}}
@@ -344,7 +390,7 @@ td.out{{font-weight:700;color:#e2e8f0}}
 </style>
 </head>
 <body>
-<h1>Silakka54 Keyboard Layout</h1>
+<h1>{title} Keyboard Layout</h1>
 {nav}
 {layers}
 {combos}
