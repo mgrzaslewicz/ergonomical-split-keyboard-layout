@@ -177,10 +177,10 @@
       ],
       [
         "KC_TRNS",
-        "KC_KP_6",
-        "KC_KP_5",
-        "KC_KP_4",
-        "KC_TRNS",
+        "LSFT_T(KC_KP_6)",
+        "LCTL_T(KC_KP_5)",
+        "LALT_T(KC_KP_4)",
+        "KC_LGUI",
         "KC_TRNS",
         -1,
         -1
